@@ -1017,7 +1017,20 @@ impl App {
                         .saturating_sub(5)
                         .min(u16::MAX as usize) as u16;
                 } else {
-                    self.selected = self.visible().len().saturating_sub(1);
+                    let last = {
+                        let rows = self.rows();
+                        let list_end = rows.indices.len().saturating_sub(1);
+                        if self.tab == Tab::Status {
+                            rows.panes
+                                .iter()
+                                .find(|pane| pane.binary_search(&self.selected).is_ok())
+                                .and_then(|pane| pane.last().copied())
+                                .unwrap_or(list_end)
+                        } else {
+                            list_end
+                        }
+                    };
+                    self.selected = last;
                     self.selection_updated();
                     self.history_scroll_requested = self.near_history_end();
                 }
@@ -1558,6 +1571,19 @@ mod tests {
         app.tick().unwrap();
         app.worker = None;
         app.busy = false;
+    }
+    #[test]
+    fn status_end_stays_in_filtered_pane_until_down() {
+        let mut app = App::for_view(Config::default(), status_view(90, 90));
+        app.filter = "file07".into();
+        let end = KeyEvent::new(KeyCode::End, KeyModifiers::NONE);
+        app.key(end).unwrap();
+        assert_eq!(app.current().unwrap().key(), "//depot/opened_file079");
+        app.key(KeyEvent::new(KeyCode::Down, KeyModifiers::NONE))
+            .unwrap();
+        assert_eq!(app.current().unwrap().key(), "//depot/offline_file070");
+        app.key(end).unwrap();
+        assert_eq!(app.current().unwrap().key(), "//depot/offline_file079");
     }
     #[test]
     fn status_navigation_crosses_the_opened_offline_boundary() {
