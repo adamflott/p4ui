@@ -716,12 +716,7 @@ impl Connection {
                 }
             }
         } else {
-            let mut args = vec!["describe", "-s", "-m", "200"];
-            if tab == Tab::Shelves {
-                args.push("-S");
-            }
-            args.push(id);
-            for r in self.records(&args)? {
+            for r in self.records(&describe_args(id, tab))? {
                 let mut index = 0;
                 while r.get(format!("depotFile{index}")).is_some() {
                     items.push(Item::Revision {
@@ -735,7 +730,7 @@ impl Connection {
                 }
             }
         }
-        let limited = tab != Tab::Changes && items.len() >= 200;
+        let limited = tab == Tab::Shelves && items.len() >= 200;
         Ok(View {
             info,
             items,
@@ -810,13 +805,7 @@ impl Connection {
                 if id == "default" {
                     return self.text(&["opened", "-c", "default"]);
                 }
-                if tab == Tab::Changes {
-                    self.text(&["describe", "-s", "-m", "200", &id])
-                } else if tab == Tab::Shelves {
-                    self.text(&["describe", "-S", "-s", "-m", "200", &id])
-                } else {
-                    self.text(&["describe", "-s", "-m", "200", &id])
-                }
+                self.text(&describe_args(&id, tab))
             }
             Detail::Item(Item::Stream { path, .. }, _) => self.text(&["stream", "-o", &path]),
             Detail::Item(Item::Workspace { name, .. }, _) => self.text(&["client", "-o", &name]),
@@ -1246,6 +1235,14 @@ fn validate_stream(path: &str) -> Result<()> {
     );
     Ok(())
 }
+fn describe_args(id: &str, tab: Tab) -> Vec<&str> {
+    match tab {
+        Tab::Log => vec!["describe", "-s", id],
+        Tab::Shelves => vec!["describe", "-S", "-s", "-m", "200", id],
+        _ => vec!["describe", "-s", "-m", "200", id],
+    }
+}
+
 fn validate_change(id: &str, default: bool) -> Result<()> {
     ensure!(
         (default && id == "default") || id.parse::<u32>().is_ok_and(|n| n > 0),

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Log previews and file lists now include files beyond the first 200 in a submitted change (#2).
+
 ## 0.4.0 — 2026-11-02
 
 - Connection settings follow native Perforce precedence: a checkout's P4CONFIG file overrides P4PORT from the environment, while an explicit `--port` / `-p` still wins.

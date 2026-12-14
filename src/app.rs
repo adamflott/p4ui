@@ -1062,9 +1062,12 @@ impl App {
             }
             KeyCode::Char('+') if self.tab.is_history() => {
                 if self.drill.is_some() {
-                    self.status =
-                        "Affected files are limited to 200; use p4 describe for the complete list."
-                            .into();
+                    self.status = if self.tab == Tab::Log {
+                        "Press Esc to return to Log and load older changes."
+                    } else {
+                        "Affected files are limited to 200; use p4 describe -S for the complete list."
+                    }
+                    .into();
                 } else if self.busy {
                     self.status =
                         "Wait for the current request before fetching another history page.".into();

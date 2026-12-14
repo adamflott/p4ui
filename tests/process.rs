@@ -225,6 +225,13 @@ elif 'sync' in args and mode=='slow_mutation':
  pathlib.Path(__file__).with_suffix('.started').touch()
  time.sleep(0.3)
  print(json.dumps({'data':'Mutation completed'}))
+elif 'describe' in args and mode=='large_change':
+ assert args[args.index('describe'):]==['describe','-s','9999']
+ files={f'depotFile{i}':f'//depot/file{i}' for i in range(251)}
+ if '-Mj' in args:
+  print(json.dumps({**files,'rev250':'7','action250':'edit'}))
+ else:
+  print(*files.values(),sep='\n')
 elif 'describe' in args:
  print('Change summary')
 else:
@@ -233,6 +240,24 @@ else:
     let (dir, mut connection) = fake(source)?;
     connection.environment.push(("MODE".into(), mode.into()));
     Ok((dir, connection))
+}
+#[test]
+fn log_preview_and_drilldown_include_files_beyond_200() -> Result<()> {
+    use p4ui::model::{Detail, Item, Tab};
+    let (_dir, connection) = history_fake("large_change")?;
+    let change = connection.load_history(Tab::Log, None)?.items.remove(0);
+    let preview = connection.detail(Detail::Item(change, Tab::Log))?;
+    assert_eq!(preview.lines().last(), Some("//depot/file250"));
+
+    let view = connection.change_files("9999", Tab::Log)?;
+    assert_eq!(view.items.len(), 251);
+    assert!(!view.limit_reached);
+    assert!(view.warnings.is_empty());
+    assert!(matches!(&view.items[250],
+        Item::Revision { depot, revision, action, .. }
+        if depot == "//depot/file250" && revision == "7" && action == "edit"
+    ));
+    Ok(())
 }
 #[test]
 fn history_pages_actual_changes_without_head_lookups_or_counter_windows() -> Result<()> {

@@ -67,7 +67,7 @@ Run from a clean, synchronized default branch after pushing source changes. The 
 2. For tracked files, use **Files**, press `e` to open for edit, or `o` to open for edit and launch your editor. Editor selection is `P4EDITOR`, `VISUAL`, `EDITOR`, then `vi` (`notepad` on Windows). Commands with quoted arguments are supported; shell pipelines/expansion are not evaluated.
 3. In **Changes**, press `n` to create a numbered changelist. Select it and press `Space` to make it the target for subsequent file actions. In Status, `m` moves an opened file to a chosen changelist.
 4. Press `c` to submit. The default changelist asks for a description; numbered changelists use their saved description (`E` edits it). Multiline inputs use Enter for a newline and **Ctrl-S** to accept. All submissions require explicit `y` confirmation.
-5. Use **Log** to inspect submitted change summaries. Enter drills into the first 200 affected files; select a file for its revision-specific diff. `Esc` returns. Shelves and pending changes support the same drilldown.
+5. Use **Log** to inspect submitted change summaries. Enter lists all affected files; select a file for its revision-specific diff. `Esc` returns. Shelves and pending changes support the same drilldown.
 6. `s` in Changes shelves a numbered changelist. Shelving keeps the files open; revert separately when ready. `u` in Shelves unshelves into a chosen pending change. Existing shelf content is never force-overwritten.
 7. `f` syncs to depot HEAD after confirmation. **Resolve** lists unresolved files; `R` chooses safe automatic resolve, merge, yours, or theirs. Conflicts left by auto resolve require your merge tool and `p4 resolve`.
 
@@ -131,7 +131,7 @@ Log pages use `p4 changes -L -m N -s submitted ...`, with an upper revision boun
 
 By default, p4ui inherits the server's resource limits, just like the P4 CLI. `history_max_scan_rows = 0` does not override them. A positive value requests an optional stricter scan cap, clamped to reported group limits; if group metadata cannot be read completely, p4ui leaves the server limits unchanged and warns. Such overrides can be ignored by a server configured with `server.commandlimits=2`. `-m N` limits returned changes, not necessarily scanned database rows, so a large scope can still exceed an admin limit. See Perforce's [query limit documentation](https://help.perforce.com/helix-core/server-apps/p4sag/current/Content/P4SAG/performance.prevention.query_limits.html).
 
-On a failed request, automatic paging pauses and existing rows/cursors are retained. There is no automatic retry or silent skipping of changes. Narrow the launch directory if the server limit was reached; `r` refreshes or `+` explicitly retries an older page. Automatic change previews omit diffs and show at most 200 files. Enter opens per-file diffs.
+On a failed request, automatic paging pauses and existing rows/cursors are retained. There is no automatic retry or silent skipping of changes. Narrow the launch directory if the server limit was reached; `r` refreshes or `+` explicitly retries an older page. Log previews and file lists include all affected files, subject to server limits and `max_output_mb`. Previews omit diffs. Enter opens per-file diffs. Shelf previews and file lists still show at most 200 files.
 
 If you copied an older configuration example with `history_max_scan_rows = 50000`, set it to `0` to use normal server limits. The old `history_change_window` configuration key remains accepted for compatibility and no longer affects paging.
 
