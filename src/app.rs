@@ -442,18 +442,21 @@ impl App {
             );
         }
     }
-    fn message(&mut self, title: &str, text: impl Into<String>) {
+    fn show_popup(&mut self, popup: Popup) {
         self.popup_scroll = 0;
-        self.popup = Some(Popup::Message {
+        self.popup = Some(popup);
+    }
+    fn message(&mut self, title: &str, text: impl Into<String>) {
+        self.show_popup(Popup::Message {
             title: title.into(),
             text: text.into(),
         });
     }
     fn input(&mut self, kind: InputKind, value: String) {
-        self.popup = Some(Popup::Input { kind, value });
+        self.show_popup(Popup::Input { kind, value });
     }
     fn confirm(&mut self, action: Action, text: impl Into<String>) {
-        self.popup = Some(Popup::Confirm {
+        self.show_popup(Popup::Confirm {
             action,
             text: text.into(),
         });
@@ -1055,7 +1058,7 @@ impl App {
                     self.focus_detail = true;
                 }
             }
-            KeyCode::F(1) => self.popup = Some(Popup::Help),
+            KeyCode::F(1) => self.show_popup(Popup::Help),
             KeyCode::F(5) => self.refresh(),
             KeyCode::Char(c) if c.is_ascii_digit() && c != '0' => {
                 self.switch_tab(Tab::ALL[c as usize - '1' as usize])
@@ -1166,7 +1169,7 @@ impl App {
         if bound("quit") {
             self.request_quit();
         } else if bound("help") {
-            self.popup = Some(Popup::Help);
+            self.show_popup(Popup::Help);
         } else if bound("refresh") {
             self.refresh();
         } else if bound("search") {
