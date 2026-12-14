@@ -7,7 +7,6 @@ description = "A keyboard-driven terminal interface for Perforce"
 license = "MIT"
 readme = "README.md"
 repository = "https://github.com/adamflott/p4ui"
-homepage = "https://github.com/adamflott/p4ui"
 keywords = ["perforce", "p4", "tui", "scm"]
 categories = ["command-line-utilities", "development-tools"]
 
