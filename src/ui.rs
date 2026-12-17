@@ -609,6 +609,43 @@ mod tests {
     use crate::{config::Config, model::*};
     use ratatui::{Terminal, backend::TestBackend};
     #[test]
+    fn revert_warning_is_visible_after_scrolling_help() {
+        use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
+
+        let mut app = App::for_view(
+            Config::default(),
+            View {
+                items: vec![Item::File(FileEntry {
+                    depot: "//depot/file.txt".into(),
+                    action: "edit".into(),
+                    opened: true,
+                    ..Default::default()
+                })],
+                ..Default::default()
+            },
+        );
+        for code in [
+            KeyCode::Char('?'),
+            KeyCode::PageDown,
+            KeyCode::Esc,
+            KeyCode::Char('U'),
+        ] {
+            app.key(KeyEvent::new(code, KeyModifiers::NONE)).unwrap();
+        }
+        let mut terminal = Terminal::new(TestBackend::new(100, 30)).unwrap();
+        terminal.draw(|frame| draw(frame, &mut app)).unwrap();
+        let text: String = terminal
+            .backend()
+            .buffer()
+            .content()
+            .iter()
+            .map(|cell| cell.symbol())
+            .collect();
+        assert!(text.contains("REVERT //depot/file.txt?"));
+        assert!(text.contains("Local edits will be lost."));
+    }
+
+    #[test]
     fn large_status_formats_only_the_visible_rows_and_updates_filtered_counts() {
         let items = (0..100_000)
             .map(|index| {
