@@ -235,12 +235,8 @@ impl Worker {
                                 meta.is_file(),
                                 "Only regular local files can be opened in an editor"
                             );
-                            if !file.opened {
-                                connection.act(if file.action == "add" {
-                                    Action::Reconcile(Some(file.clone()), target)
-                                } else {
-                                    Action::Edit(file.clone(), target)
-                                })?;
+                            if let Some(action) = file.editor_action(target) {
+                                connection.act(action)?;
                             }
                             Ok(std::path::PathBuf::from(file.local))
                         })())
