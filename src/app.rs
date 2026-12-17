@@ -49,9 +49,19 @@ impl InputKind {
 #[derive(Debug, Clone)]
 pub enum Popup {
     Help,
-    Message { title: String, text: String },
-    Input { kind: InputKind, value: String },
-    Confirm { action: Action, text: String },
+    Message {
+        title: String,
+        text: String,
+    },
+    Input {
+        kind: InputKind,
+        value: String,
+    },
+    Confirm {
+        action: Action,
+        text: String,
+        expected: Box<Info>,
+    },
 }
 
 enum Request {
@@ -457,6 +467,7 @@ impl App {
     }
     fn confirm(&mut self, action: Action, text: impl Into<String>) {
         self.show_popup(Popup::Confirm {
+            expected: Box::new(self.view.info.clone()),
             action,
             text: text.into(),
         });
@@ -1347,15 +1358,34 @@ This may replace target content. Inspect the pending change before submitting.",
             return Ok(());
         };
         match popup {
-            Popup::Confirm { action, text } => match key.code {
-                KeyCode::Char('y') | KeyCode::Char('Y') => self.act(action)?,
-                KeyCode::Esc | KeyCode::Char('n') | KeyCode::Char('N') => {
-                    if matches!(action, Action::SaveClientSpec { .. }) {
-                        self.client_draft = None;
+            Popup::Confirm {
+                action,
+                text,
+                expected,
+            } => {
+                match key.code {
+                    KeyCode::Char('y') | KeyCode::Char('Y') => {
+                        if *expected == self.view.info {
+                            self.act(action)?;
+                        } else {
+                            self.client_draft = None;
+                            self.message("Workspace changed", "Confirmation cancelled. Review the current workspace before retrying.");
+                        }
+                    }
+                    KeyCode::Esc | KeyCode::Char('n') | KeyCode::Char('N') => {
+                        if matches!(action, Action::SaveClientSpec { .. }) {
+                            self.client_draft = None;
+                        }
+                    }
+                    _ => {
+                        self.popup = Some(Popup::Confirm {
+                            action,
+                            text,
+                            expected,
+                        })
                     }
                 }
-                _ => self.popup = Some(Popup::Confirm { action, text }),
-            },
+            }
             Popup::Input { kind, mut value } => {
                 let submit = key.code == KeyCode::Enter
                     && (!kind.multiline() || key.modifiers.contains(KeyModifiers::CONTROL))
@@ -1985,6 +2015,25 @@ mod tests {
         }
     }
     #[test]
+    fn refresh_cancels_revert_when_workspace_identity_changes() {
+        for same_client in [false, true] {
+            let mut app = App::for_view(Config::default(), status_view(1, 0));
+            app.busy = true;
+            app.key(key('U')).unwrap();
+            assert!(matches!(app.popup, Some(Popup::Confirm { .. })));
+            let mut fresh = status_view(1, 0);
+            if same_client {
+                fresh.info.server = "other-server".into();
+            } else {
+                fresh.info.client = "other-client".into();
+            }
+            reply(&mut app, Response::Load(Tab::Status, Ok(fresh)));
+            app.key(key('y')).unwrap();
+            assert!(matches!(app.popup, Some(Popup::Message { .. })));
+            assert!(!app.mutating);
+        }
+    }
+    #[test]
     fn destructive_actions_require_explicit_yes() {
         let mut app = App::for_view(
             Config::default(),
@@ -2007,7 +2056,7 @@ mod tests {
         app.target = "123".into();
         app.key(key('D')).unwrap();
         assert!(
-            matches!(app.popup, Some(Popup::Confirm { ref action, ref text })
+            matches!(app.popup, Some(Popup::Confirm { ref action, ref text, .. })
             if matches!(action, Action::Delete(_, change) if change == "123")
                 && text.contains("changelist 123"))
         );
