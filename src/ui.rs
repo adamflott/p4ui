@@ -172,7 +172,7 @@ pub fn draw(frame: &mut Frame, app: &mut App) {
     }
     let detail_text: Vec<Line> = app
         .detail_window(
-            app.detail_scroll.0 as usize,
+            app.detail_scroll.0,
             horizontal[1].height.saturating_sub(2) as usize,
         )
         .into_iter()
@@ -668,7 +668,7 @@ mod tests {
         app.detail = (0..100_000)
             .map(|index| format!("line {index}\n"))
             .collect();
-        app.detail_scroll.0 = 60_000;
+        app.detail_scroll.0 = 99_999;
         let mut terminal = Terminal::new(TestBackend::new(140, 40)).unwrap();
         FORMATTED_ROWS.with(|count| count.set(0));
         terminal.draw(|frame| draw(frame, &mut app)).unwrap();
@@ -683,7 +683,7 @@ mod tests {
         assert!(text.contains("Opened (50000)"));
         assert!(text.contains("Offline / untracked (50000)"));
         assert!(text.contains("file099999"));
-        assert!(text.contains("line 60000"));
+        assert!(text.contains("line 99999"));
         app.filter = "file000123".into();
         app.selected = 0;
         FORMATTED_ROWS.with(|count| count.set(0));

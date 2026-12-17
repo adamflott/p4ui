@@ -289,7 +289,7 @@ pub struct App {
     pub searching: bool,
     pub detail: String,
     pub detail_title: String,
-    pub detail_scroll: (u16, u16),
+    pub detail_scroll: (usize, u16),
     pub popup_scroll: u16,
     pub focus_detail: bool,
     pub popup: Option<Popup>,
@@ -1013,12 +1013,7 @@ impl App {
             }
             KeyCode::End => {
                 if self.focus_detail {
-                    self.detail_scroll.0 = self
-                        .detail
-                        .lines()
-                        .count()
-                        .saturating_sub(5)
-                        .min(u16::MAX as usize) as u16;
+                    self.detail_scroll.0 = self.detail.lines().count().saturating_sub(5);
                 } else {
                     let last = {
                         let rows = self.rows();
@@ -1092,14 +1087,12 @@ impl App {
     }
     fn navigate(&mut self, amount: i32) {
         if self.focus_detail {
-            let max = self
-                .detail
-                .lines()
-                .count()
-                .saturating_sub(1)
-                .min(u16::MAX as usize) as u16;
-            self.detail_scroll.0 =
-                (self.detail_scroll.0 as i32 + amount).clamp(0, max as i32) as u16;
+            let max = self.detail.lines().count().saturating_sub(1);
+            self.detail_scroll.0 = self
+                .detail_scroll
+                .0
+                .saturating_add_signed(amount as isize)
+                .min(max);
         } else {
             let max = self.visible().len().saturating_sub(1);
             self.selected = self
@@ -1577,6 +1570,27 @@ mod tests {
         app.tick().unwrap();
         app.worker = None;
         app.busy = false;
+    }
+    #[test]
+    fn large_detail_reaches_last_line_by_end_keyboard_and_wheel() {
+        let mut app = App::for_view(Config::default(), status_view(1, 0));
+        app.detail = "row\n".repeat(69_999) + "last";
+        app.focus_detail = true;
+        app.key(KeyEvent::new(KeyCode::End, KeyModifiers::NONE))
+            .unwrap();
+        assert_eq!(
+            app.detail_window(app.detail_scroll.0, 5).last(),
+            Some(&"last")
+        );
+        for _ in 0..5 {
+            app.key(KeyEvent::new(KeyCode::Down, KeyModifiers::NONE))
+                .unwrap();
+        }
+        assert_eq!(app.detail_window(app.detail_scroll.0, 1), ["last"]);
+        app.scroll(-3, false);
+        assert_eq!(app.detail_scroll.0, 69_996);
+        app.scroll(3, false);
+        assert_eq!(app.detail_window(app.detail_scroll.0, 1), ["last"]);
     }
     #[test]
     fn status_end_stays_in_filtered_pane_until_down() {
