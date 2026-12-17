@@ -725,6 +725,7 @@ mod tests {
                 Popup::Confirm {
                     action: Action::Sync,
                     text: "Sync?".into(),
+                    expected: Default::default(),
                 },
                 Popup::Input {
                     kind: crate::app::InputKind::NewChange,
