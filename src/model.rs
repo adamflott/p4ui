@@ -64,7 +64,22 @@ pub struct FileEntry {
     pub change: String,
     pub file_type: String,
     pub opened: bool,
+    /// An add reported by reconcile -n, independent of the submitted action badge.
+    #[serde(default)]
+    pub offline_add: bool,
     pub unresolved: bool,
+}
+
+impl FileEntry {
+    pub(crate) fn editor_action(&self, target: String) -> Option<Action> {
+        if self.opened {
+            None
+        } else if self.offline_add {
+            Some(Action::Reconcile(Some(self.clone()), target))
+        } else {
+            Some(Action::Edit(self.clone(), target))
+        }
+    }
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

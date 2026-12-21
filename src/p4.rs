@@ -1147,6 +1147,7 @@ fn file(r: &Value, opened: bool) -> FileEntry {
             field(r, "headType")
         },
         opened,
+        offline_add: !opened && r.get("action").and_then(Value::as_str) == Some("add"),
         unresolved: r.get("unresolved").is_some(),
     }
 }
@@ -1343,6 +1344,19 @@ fn preview(path: &Path, limit: u64) -> Result<String> {
 mod tests {
     #![allow(clippy::unwrap_used)]
     use super::*;
+    #[test]
+    fn editor_reconciles_only_offline_additions() {
+        let tracked = file(&serde_json::json!({"headAction":"add"}), false);
+        assert_eq!(tracked.action, "add");
+        assert!(
+            matches!(tracked.editor_action("123".into()), Some(Action::Edit(_, target)) if target == "123")
+        );
+        let added = serde_json::json!({"action":"add"});
+        assert!(
+            matches!(file(&added, false).editor_action("123".into()), Some(Action::Reconcile(Some(_), target)) if target == "123")
+        );
+        assert!(file(&added, true).editor_action("123".into()).is_none());
+    }
     #[test]
     fn json_errors_cannot_be_mistaken_for_empty_results() {
         assert!(
